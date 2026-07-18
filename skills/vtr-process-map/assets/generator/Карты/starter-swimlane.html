@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Новая карта процесса</title>
+  <style>html,body{margin:0;width:100%;height:100%;background:#f3f1e9}</style>
+</head>
+<body>
+<script src="../swimlane-maps.js"></script>
+<script>
+var CONFIG = {
+  eyebrow: 'Карта процесса · черновик',
+  title: 'Название процесса',
+  subtitle: 'Артефакт процесса: ⚠️ не определено. Измеримый итог: ⚠️ не определено.',
+  loopMode: 'auto',
+  labelMode: 'longest',
+  showPhases: false
+};
+
+var SWIMLANE_LAYOUT = {
+  roleW: 260, colW: 245, headH: 72, laneH: 220,
+  nodeW: 174, nodeH: 96, top: 148, margin: 28, cellGap: 56
+};
+
+var PHASES = [
+  {title:'Техническая позиция 1'},
+  {title:'Техническая позиция 2'}
+];
+
+var STAGES = [
+  {title:'Получение входа', from:0, to:0},
+  {title:'Производство результата', from:1, to:1}
+];
+
+var LANES = [
+  {id:'source', title:'Источник', kind:'human', badge:'человеческая роль', desc:'Передаёт исходный запрос или материал.'},
+  {id:'executor', title:'Исполнитель', kind:'agent', badge:'агентская роль', desc:'Выполняет действие и формирует проверяемый результат.'}
+];
+
+var NODES = {
+  'n1': {t:'Передать исходные данные', lane:'source', phase:0, out:'выход: исходные данные', desc:'**Триггер.** ⚠️ не определено\n\n**Роль.** Передать исходный материал без потери контекста.\n\n**Готово, когда:**\n- источник указан\n- материал доступен'},
+  'n2': {t:'Подготовить результат', lane:'executor', phase:1, out:'выход: готовый результат', desc:'**Роль.** Преобразовать вход в измеримый результат.\n\n**Готово, когда:**\n- ⚠️ критерий не определён'}
+};
+
+function contract(what, format, location, handoff, presence, fitness, error) {
+  return '**Что передаётся** — '+what+'\n\n' +
+    '**Формат** — '+format+'\n' +
+    '**Локация** — '+location+'\n' +
+    '**Сопровождение** — '+handoff+'\n' +
+    '**Валидация наличия** — '+presence+'\n' +
+    '**Валидация соответствия** — '+fitness+'\n' +
+    '**Что при ошибке** — '+error;
+}
+
+var EDGES = [
+  {id:'c1',from:'n1',to:'n2',kind:'forward',label:'исходные данные',required:true,desc:contract('исходные данные','⚠️ не определено','⚠️ не определено','⚠️ не определено','данные доступны','исполнитель может начать работу','вернуть источнику список недостающего')}
+];
+</script>
+<script src="../swimlane-engine.js"></script>
+</body>
+</html>

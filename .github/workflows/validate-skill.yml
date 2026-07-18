@@ -1,0 +1,39 @@
+name: Validate portable skill
+
+on:
+  push:
+    branches:
+      - main
+      - codex/**
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test installer and safe updates
+        run: python3 tests/test_manage_package.py
+      - name: Discover and install with Skills CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/vtr-skill-smoke"
+          cd "$RUNNER_TEMP/vtr-skill-smoke"
+          npx --yes skills add "$GITHUB_WORKSPACE" \
+            --skill vtr-process-map \
+            --agent codex \
+            -y \
+            --copy
+      - name: Validate bundled starter
+        run: >-
+          node
+          skills/vtr-process-map/assets/generator/проверить-карту.mjs
+          skills/vtr-process-map/assets/generator/Карты/starter-swimlane.html

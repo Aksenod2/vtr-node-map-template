@@ -7,8 +7,11 @@ if(!input){console.error('Использование: node проверить-к
 const file=path.resolve(input);
 const html=fs.readFileSync(file,'utf8');
 const scripts=[...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(s=>s.trim());
-const ctx={console};vm.createContext(ctx);
-try{for(const script of scripts)vm.runInContext(script,ctx,{filename:file});}catch(error){console.error('❌ JavaScript карты не читается:',error.message);process.exit(1);}
+const forbidden=/\b(?:process|require|global|globalThis|module|exports|eval|Function|WebAssembly)\b|__proto__|constructor/;
+if(scripts.some(script=>forbidden.test(script))){console.error('❌ JavaScript карты содержит запрещённый исполняемый API');process.exit(1);}
+const ctx=Object.create(null);
+vm.createContext(ctx,{codeGeneration:{strings:false,wasm:false},microtaskMode:'afterEvaluate'});
+try{for(const script of scripts)vm.runInContext(script,ctx,{filename:file,timeout:1000});}catch(error){console.error('❌ JavaScript карты не читается:',error.message);process.exit(1);}
 
 const errors=[],warnings=[];
 if(path.basename(path.dirname(file))!=='Карты')errors.push('HTML-карта должна находиться в папке «Карты/», а не рядом с движком');

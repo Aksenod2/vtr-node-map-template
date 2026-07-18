@@ -1,0 +1,4 @@
+interface:
+  display_name: "VTR Process Map"
+  short_description: "Установка и канонические VTR-карты"
+  default_prompt: "Используй $vtr-process-map: сначала уточни, куда и как развернуть рабочий пакет, затем создай и проверь каноническую VTR/swimlane-карту."

@@ -14,17 +14,23 @@ var CONFIG = {
   title: 'Название процесса',
   subtitle: 'Артефакт процесса: ⚠️ не определено. Измеримый итог: ⚠️ не определено.',
   loopMode: 'auto',
-  labelMode: 'longest'
+  labelMode: 'longest',
+  showPhases: false
 };
 
 var SWIMLANE_LAYOUT = {
-  roleW: 260, colW: 245, headH: 104, laneH: 220,
+  roleW: 260, colW: 245, headH: 72, laneH: 220,
   nodeW: 174, nodeH: 96, top: 148, margin: 28, cellGap: 56
 };
 
 var PHASES = [
-  {title:'Вход'},
-  {title:'Готовый результат'}
+  {title:'Техническая позиция 1'},
+  {title:'Техническая позиция 2'}
+];
+
+var STAGES = [
+  {title:'Получение входа', from:0, to:0},
+  {title:'Производство результата', from:1, to:1}
 ];
 
 var LANES = [
