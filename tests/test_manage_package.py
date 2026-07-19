@@ -80,6 +80,13 @@ class PortableSkillTests(unittest.TestCase):
         self.assertTrue((target / "swimlane-engine.js").is_file())
         self.assertTrue((target / "проверить-карту.mjs").is_file())
         self.assertTrue((target / ".vtr-process-map.json").is_file())
+        engine = (target / "swimlane-engine.js").read_text(encoding="utf-8")
+        starter = (target / "Карты" / "starter-swimlane.html").read_text(
+            encoding="utf-8"
+        )
+        for marker in ("g.lane-profile", "function profileHTML", "ПРОФИЛЬ РОЛИ"):
+            self.assertIn(marker, engine)
+        self.assertIn("profile:{", starter)
         self.assertEqual(
             sorted(path.name for path in (target / "Карты").glob("*.html")),
             ["client-approval.html", "starter-swimlane.html"],
@@ -454,6 +461,16 @@ class RepositoryLayoutTests(unittest.TestCase):
                 (generator / relative).read_bytes(),
                 msg=relative,
             )
+
+    def test_role_profile_feature_is_bundled(self) -> None:
+        generator = SOURCE_SKILL / "assets" / "generator"
+        engine = (generator / "swimlane-engine.js").read_text(encoding="utf-8")
+        starter = (generator / "Карты" / "starter-swimlane.html").read_text(
+            encoding="utf-8"
+        )
+        for marker in ("g.lane-profile", "function profileHTML", "data-role-kind"):
+            self.assertIn(marker, engine)
+        self.assertIn("profile:{", starter)
 
 
 if __name__ == "__main__":

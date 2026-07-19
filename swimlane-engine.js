@@ -4,6 +4,9 @@
 
   Карта задаёт глобальные CONFIG, PHASES, STAGES, LANES, NODES, EDGES,
   опционально SWIMLANE_LAYOUT. Координат в данных нет.
+
+  LANES[].profile — необязательный профиль роли для единой правой панели:
+  источники истины, работа с информацией и файлами, память и навыки.
 */
 (function () {
   'use strict';
@@ -62,7 +65,7 @@
     '#canvas{position:fixed;inset:0}',
     '#canvas svg{width:100%;height:100%;display:block;cursor:grab}',
     '#canvas svg.panning{cursor:grabbing}',
-    'g.node,g.edge{cursor:pointer}',
+    'g.node,g.edge,g.lane-profile{cursor:pointer}',
     '.edge .edge-line{opacity:.5;transition:opacity .13s ease,stroke-width .13s ease}',
     '.edge.is-active .edge-line{opacity:1;stroke-width:2.4}',
     '.edge.loop.is-active .edge-line{stroke-width:2.8}',
@@ -70,7 +73,13 @@
     'g.node:hover .card{filter:brightness(1.03);stroke-width:2.5}',
     '.copyi{opacity:0;cursor:pointer;transition:opacity .12s ease}',
     'g.node:hover .copyi,g.edge:hover .copyi,.edge-label-group:hover .copyi{opacity:1}',
-    '#drawer{position:fixed;z-index:40;right:0;top:0;width:460px;max-width:92vw;height:100%;display:flex;flex-direction:column;background:rgba(250,249,243,.985);border-left:1px solid #b8bcb3;box-shadow:-18px 0 45px rgba(23,33,29,.16);transform:translateX(100%);transition:transform .2s ease}',
+    'g.lane-profile{outline:none}',
+    'g.lane-profile .lane-hit{fill-opacity:0;stroke-opacity:0;transition:fill-opacity .14s ease,stroke-opacity .14s ease}',
+    'g.lane-profile:hover .lane-hit,g.lane-profile:focus .lane-hit,g.lane-profile.is-active .lane-hit{fill-opacity:.075}',
+    'g.lane-profile:focus .lane-hit{stroke-opacity:.75;stroke-width:2}',
+    '.lane-open-hint{opacity:.56;transition:opacity .14s ease}',
+    'g.lane-profile:hover .lane-open-hint,g.lane-profile:focus .lane-open-hint,g.lane-profile.is-active .lane-open-hint{opacity:1}',
+    '#drawer{position:fixed;z-index:40;right:0;top:0;width:520px;max-width:94vw;height:100%;display:flex;flex-direction:column;background:rgba(250,249,243,.985);border-left:1px solid #b8bcb3;box-shadow:-18px 0 45px rgba(23,33,29,.16);transform:translateX(100%);transition:transform .2s ease}',
     '#drawer.open{transform:translateX(0)}',
     '.dh{display:flex;gap:10px;align-items:flex-start;padding:17px 18px 12px;border-bottom:1px solid #d2d4cb}',
     '.dh h2{flex:1;margin:0;font:700 20px/1.1 Baskerville,Georgia,serif}',
@@ -79,6 +88,22 @@
     '.db{padding:12px 18px 28px;overflow:auto;font-size:13px;line-height:1.55}',
     '.db h3{margin:17px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em}',
     '.db p{margin:7px 0}.db ul{margin:5px 0 10px 18px}.db strong{color:'+ink+'}',
+    '.role-summary{margin:0 0 7px;padding:14px 16px;border-left:3px solid '+agent+';background:rgba(220,239,235,.48);color:'+ink+';font-size:14px;line-height:1.55}',
+    '#drawer[data-role-kind="human"] .role-summary{border-left-color:'+human+';background:rgba(250,230,220,.52)}',
+    '.profile-section{padding:17px 0 15px;border-top:1px solid #d2d4cb}',
+    '.profile-section:first-of-type{border-top:0}',
+    '.profile-section h3{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}',
+    '.profile-index{color:'+agent+';font:700 10px "Courier New",monospace;letter-spacing:.08em}',
+    '#drawer[data-role-kind="human"] .profile-index{color:'+human+'}',
+    '.profile-list{margin:0 0 0 18px!important;padding:0}',
+    '.profile-list li{margin:0 0 8px;padding-left:2px}',
+    '.profile-list strong{display:block;margin-bottom:1px}',
+    '.profile-rule{margin:0 0 10px!important;color:'+muted+'}',
+    '.skill-list{margin:0!important;padding:0;list-style:none;border-top:1px solid #d2d4cb}',
+    '.skill-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:11px 0;border-bottom:1px solid #d2d4cb}',
+    '.skill-name{display:block;color:'+ink+';font-weight:700}',
+    '.skill-desc{display:block;margin-top:2px;color:'+muted+';line-height:1.4}',
+    '.skill-mode{align-self:start;padding:3px 6px;border-radius:4px;background:'+agentBg+';color:#075e57;font:700 9px "Courier New",monospace;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}',
     '.empty{color:'+muted+';font-style:italic}',
     '#toast{position:fixed;z-index:50;left:50%;bottom:24px;transform:translate(-50%,70px);padding:8px 14px;border:1px solid #8bb9b2;border-radius:7px;background:rgba(250,249,243,.97);color:#075e57;font:700 11px "Courier New",monospace;transition:transform .18s ease;pointer-events:none}',
     '#toast.show{transform:translate(-50%,0)}',
@@ -144,6 +169,32 @@
     return out.join('');
   }
   function inline(s) { return esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>'); }
+  function profileItemHTML(item) {
+    if (typeof item === 'string') return '<li>'+esc(item)+'</li>';
+    item=item||{};
+    var label=item.label||item.title||item.name||'';
+    var text=item.text||item.desc||item.value||'';
+    return '<li>'+(label?'<strong>'+esc(label)+'</strong>':'')+(text?'<span>'+esc(text)+'</span>':'')+'</li>';
+  }
+  function profileHTML(lane) {
+    var profile=lane.profile||{},sections=profile.sections||[],out=[];
+    var summary=profile.summary||lane.desc||'';
+    if(summary)out.push('<div class="role-summary">'+esc(summary)+'</div>');
+    sections.forEach(function(section,index){
+      var items=section.items||[];
+      out.push('<section class="profile-section"><h3><span class="profile-index">'+String(index+1).padStart(2,'0')+'</span>'+esc(section.title||'Раздел')+'</h3>'+
+        (section.desc?'<p class="profile-rule">'+esc(section.desc)+'</p>':'')+
+        (items.length?'<ul class="profile-list">'+items.map(profileItemHTML).join('')+'</ul>':'<p class="empty">Не заполнено.</p>')+'</section>');
+    });
+    var skills=profile.skills;
+    if(skills){
+      var skillItems=skills.items||[];
+      out.push('<section class="profile-section"><h3><span class="profile-index">'+String(sections.length+1).padStart(2,'0')+'</span>'+esc(skills.title||'Навыки')+'</h3>'+
+        (skills.rule?'<p class="profile-rule">'+esc(skills.rule)+'</p>':'')+
+        (skillItems.length?'<ul class="skill-list">'+skillItems.map(function(skill){return '<li class="skill-row"><span><span class="skill-name">'+esc(skill.name||'Навык')+'</span><span class="skill-desc">'+esc(skill.desc||skill.when||'')+'</span></span><span class="skill-mode">'+esc(skill.mode||skill.status||'по задаче')+'</span></li>';}).join('')+'</ul>':'<p class="empty">Навыки не указаны.</p>')+'</section>');
+    }
+    return out.length?out.join(''):md(lane.desc||'');
+  }
   function copyIcon(ref,color,x,y) {
     var g=S('g',{class:'copyi','data-copy':ref,transform:'translate('+x+' '+y+') scale(.55)'});
     g.appendChild(S('rect',{x:-6,y:-6,width:34,height:34,fill:'transparent'}));
@@ -248,11 +299,16 @@
     var y = baseY+U.headH+laneOffsets[i];
     if (i){board.appendChild(S('line',{x1:U.margin,y1:y,x2:canvasW-U.margin,y2:y,stroke:line}));frozenLeft.appendChild(S('line',{x1:U.margin,y1:y,x2:U.margin+U.roleW,y2:y,stroke:line}));}
     var kindHuman = l.kind === 'human';
-    frozenLeft.appendChild(S('rect',{x:U.margin+12,y:y+18,width:kindHuman?118:106,height:22,rx:4,fill:kindHuman?humanBg:agentBg}));
-    frozenLeft.appendChild(S('text',{x:U.margin+20,y:y+33,fill:kindHuman?'#8f321b':'#075e57','font-family':'Courier New','font-size':9,'font-weight':700,'letter-spacing':.7},(l.badge || (kindHuman?'ЧЕЛОВЕК':'DREAM TEAM')).toUpperCase()));
-    frozenLeft.appendChild(executorIcon(kindHuman,U.margin+17,y+48,kindHuman?'#8f321b':'#075e57'));
-    wrap(l.title,20).forEach(function (row,j) { frozenLeft.appendChild(S('text',{x:U.margin+45,y:y+63+j*19,fill:ink,'font-family':'Baskerville, Georgia','font-size':19,'font-weight':700},row)); });
-    wrap(l.desc || '',31).slice(0,3).forEach(function (row,j) { frozenLeft.appendChild(S('text',{x:U.margin+18,y:y+105+j*14,fill:muted,'font-family':'Avenir Next','font-size':10},row)); });
+    var laneColor=kindHuman?human:agent;
+    var laneGroup=S('g',{class:'lane-profile','data-kind':'lane','data-lane':l.id,'data-role-kind':l.kind,role:'button',tabindex:0,'aria-label':'Открыть профиль роли «'+l.title+'»','pointer-events':'all'});
+    laneGroup.appendChild(S('rect',{class:'lane-hit',x:U.margin,y:y,width:U.roleW,height:laneHeights[i],fill:laneColor,stroke:laneColor}));
+    laneGroup.appendChild(S('rect',{x:U.margin+12,y:y+18,width:kindHuman?118:106,height:22,rx:4,fill:kindHuman?humanBg:agentBg,'pointer-events':'none'}));
+    laneGroup.appendChild(S('text',{x:U.margin+20,y:y+33,fill:kindHuman?'#8f321b':'#075e57','font-family':'Courier New','font-size':9,'font-weight':700,'letter-spacing':.7,'pointer-events':'none'},(l.badge || (kindHuman?'ЧЕЛОВЕК':'DREAM TEAM')).toUpperCase()));
+    laneGroup.appendChild(executorIcon(kindHuman,U.margin+17,y+48,kindHuman?'#8f321b':'#075e57'));
+    wrap(l.title,20).forEach(function (row,j) { laneGroup.appendChild(S('text',{x:U.margin+45,y:y+63+j*19,fill:ink,'font-family':'Baskerville, Georgia','font-size':19,'font-weight':700,'pointer-events':'none'},row)); });
+    wrap(l.desc || '',31).slice(0,3).forEach(function (row,j) { laneGroup.appendChild(S('text',{x:U.margin+18,y:y+105+j*14,fill:muted,'font-family':'Avenir Next','font-size':10,'pointer-events':'none'},row)); });
+    laneGroup.appendChild(S('text',{class:'lane-open-hint',x:U.margin+18,y:y+laneHeights[i]-17,fill:laneColor,'font-family':'Courier New','font-size':9,'font-weight':700,'letter-spacing':.7,'pointer-events':'none'},'ПРОФИЛЬ РОЛИ →'));
+    frozenLeft.appendChild(laneGroup);
   });
 
   Object.keys(cellNodes).forEach(function(key){
@@ -539,21 +595,27 @@
 
   var drawer=document.getElementById('drawer'),dt=document.getElementById('dt'),dm=document.getElementById('dm'),db=document.getElementById('db');
   function openItem(id,kind){
-    var item=kind==='edge'?EDGES.find(function(e){return e.id===id;}):NODES[id]; if(!item)return;
-    dt.textContent=kind==='edge'?(item.label||'Контракт'):item.t;
-    dm.textContent=kind==='edge'?('контракт · '+item.f+' → '+item.t):('узел · '+(laneById[item.lane]||{}).title);
-    db.innerHTML=md(item.desc||''); drawer.classList.add('open');
+    var item=kind==='edge'?EDGES.find(function(e){return e.id===id;}):(kind==='lane'?laneById[id]:NODES[id]); if(!item)return;
+    svg.querySelectorAll('g.lane-profile').forEach(function(g){g.classList.toggle('is-active',kind==='lane'&&g.getAttribute('data-lane')===id);});
+    drawer.setAttribute('data-kind',kind);
+    drawer.setAttribute('data-role-kind',kind==='lane'?(item.kind||''):((laneById[item.lane]||{}).kind||''));
+    dt.textContent=kind==='edge'?(item.label||'Контракт'):(kind==='lane'?item.title:item.t);
+    dm.textContent=kind==='edge'?('контракт · '+item.f+' → '+item.t):(kind==='lane'?((item.kind==='human'?'человеческая':'агентская')+' роль · единый профиль'):('узел · '+(laneById[item.lane]||{}).title));
+    db.innerHTML=kind==='lane'?profileHTML(item):md(item.desc||''); drawer.classList.add('open');
   }
-  function close(){drawer.classList.remove('open');}
+  function close(){drawer.classList.remove('open');svg.querySelectorAll('g.lane-profile').forEach(function(g){g.classList.remove('is-active');});}
   document.getElementById('dx').onclick=close;
-  svg.querySelectorAll('g.node,g.edge,g.edge-label-group').forEach(function (g) {
+  svg.querySelectorAll('g.node,g.edge,g.edge-label-group,g.lane-profile').forEach(function (g) {
     g.addEventListener('click', function (ev) {
       ev.stopPropagation();
       var ci=ev.target.closest('.copyi');
       if(ci){var ref=ci.getAttribute('data-copy');copyText(ref);showToast('скопировано: '+ref);return;}
       if (moved) return;
-      openItem(g.getAttribute('data-edge')||g.id, g.getAttribute('data-kind')||'edge');
+      openItem(g.getAttribute('data-lane')||g.getAttribute('data-edge')||g.id, g.getAttribute('data-kind')||'edge');
     });
+  });
+  svg.querySelectorAll('g.lane-profile').forEach(function(g){
+    g.addEventListener('keydown',function(ev){if(ev.key!=='Enter'&&ev.key!==' ')return;ev.preventDefault();openItem(g.getAttribute('data-lane'),'lane');});
   });
   svg.addEventListener('click',function(){if(!moved)close();});
   var DEF=[0,0,canvasW,canvasH],vb=DEF.slice(),target=DEF.slice(),drag=false,moved=false,px=0,py=0;
